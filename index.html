@@ -88,6 +88,7 @@
         opacity: 0;
         pointer-events: none;
         transition: 0.6s;
+        z-index: 1000;
     }
 
     .reveal.show {
@@ -103,16 +104,23 @@
     }
 
     .emoji {
-        position: absolute;
+        position: fixed; /* cover full viewport */
+        left: 0;
+        top: -10vh; /* start above viewport */
         font-size: 24px;
-        animation: fall linear infinite;
+        animation-name: fall;
+        animation-timing-function: linear;
+        animation-iteration-count: 1;
         user-select: none;
         touch-action: none;
+        pointer-events: auto; /* ensure they receive clicks/touches */
+        z-index: 2000; /* above everything so taps register */
+        will-change: transform;
     }
 
     @keyframes fall {
-        from { transform: translateY(-10vh); }
-        to { transform: translateY(110vh); }
+        from { transform: translateY(0); }
+        to { transform: translateY(120vh); }
     }
 
     /* heartbeat pulse */
@@ -186,25 +194,18 @@
              alt="Love Image">
 
         <div class="controls">
-            <div class="counter" id="popCounter">Pops: 0</div>
             <button class="save-btn" id="saveBtn">Save card</button>
         </div>
     </div>
 </div>
 
-<!-- background audio: add tune.mp3 next to this file if you want a custom audio file; JS will try to play it and fall back to generated tones -->
-<audio id="bg-audio" src="tune.mp3" preload="auto"></audio>
 
 <script>
     const nahBtn = document.querySelector('.nah');
     const openBtn = document.querySelector('.open');
     const reveal = document.querySelector('.reveal');
     const card = document.querySelector('.card');
-    const popCounterEl = document.getElementById('popCounter');
     const saveBtn = document.getElementById('saveBtn');
-    const bgAudio = document.getElementById('bg-audio');
-
-    let popCount = 0;
 
     // Utility: detect mobile / touch
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -227,7 +228,6 @@
         reveal.classList.add('show');
         card.classList.add('pulse');
         startConfetti();
-        playAudioWithFallback();
         startTypewriter();
     });
 
@@ -251,52 +251,20 @@
             emoji.classList.add('emoji');
             emoji.innerHTML = ['❤️','💖','💘','💕','💞'][Math.floor(Math.random()*5)];
 
-            emoji.style.left = Math.random() * 100 + 'vw';
-            emoji.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            // random horizontal position
+            emoji.style.left = (Math.random() * 100) + 'vw';
+            // start above viewport
+            emoji.style.top = '-' + (5 + Math.random()*20) + 'vh';
+            // single-run fall animation with random duration/delay
+            emoji.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            emoji.style.animationDelay = (Math.random() * 0.5) + 's';
             emoji.style.fontSize = (isTouch ? (16 + Math.random()*18) : (20 + Math.random()*18)) + 'px';
-
-            // make clickable/popable
-            emoji.addEventListener('click', (e) => popEmoji(e.currentTarget));
-            emoji.addEventListener('touchstart', (e) => { e.preventDefault(); popEmoji(e.currentTarget); });
 
             document.body.appendChild(emoji);
 
-            // remove after animation complete
-            setTimeout(() => emoji.remove(), 5000);
+            // remove after animation complete plus small buffer
+            setTimeout(() => { if (emoji && emoji.parentNode) emoji.remove(); }, 5500);
         }
-    }
-
-    function popEmoji(el) {
-        if (!el || el.classList.contains('pop')) return;
-        el.classList.add('pop');
-        incrementCounter();
-
-        // small particles
-        for (let i = 0; i < 6; i++) {
-            const p = document.createElement('div');
-            p.className = 'emoji';
-            p.innerHTML = ['❤','•','•','❤','•','❤'][Math.floor(Math.random()*6)];
-            p.style.left = (el.getBoundingClientRect().left + el.offsetWidth/2) + 'px';
-            p.style.top = (el.getBoundingClientRect().top + el.offsetHeight/2) + 'px';
-            p.style.fontSize = '10px';
-            p.style.transition = 'transform 600ms cubic-bezier(.2,.8,.2,1), opacity 600ms';
-            document.body.appendChild(p);
-
-            requestAnimationFrame(() => {
-                p.style.transform = `translate(${(Math.random()-0.5)*120}px, ${(Math.random()-1.5)*120}px) scale(0.6)`;
-                p.style.opacity = '0';
-            });
-
-            setTimeout(() => p.remove(), 700);
-        }
-
-        // remove the popped heart after animation
-        setTimeout(() => el.remove(), 300);
-    }
-
-    function incrementCounter() {
-        popCount += 1;
-        popCounterEl.textContent = 'Pops: ' + popCount;
     }
 
     // Typewriter effect for reveal heading
@@ -307,37 +275,6 @@
         for (let i = 0; i < full.length; i++) {
             h2.textContent += full[i];
             await new Promise(r => setTimeout(r, 35 + Math.random()*25));
-        }
-    }
-
-    // Audio: try <audio> first, otherwise generate simple melody with WebAudio
-    async function playAudioWithFallback() {
-        try {
-            if (bgAudio && typeof bgAudio.play === 'function') {
-                await bgAudio.play();
-                return;
-            }
-        } catch (err) {
-            // fallthrough to WebAudio
-        }
-
-        // Fallback: simple generated pad melody
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const notes = [440, 523.25, 659.25, 698.46, 659.25];
-            notes.forEach((freq, i) => {
-                const o = ctx.createOscillator();
-                const g = ctx.createGain();
-                o.type = 'sine';
-                o.frequency.value = freq;
-                g.gain.value = 0.02;
-                o.connect(g);
-                g.connect(ctx.destination);
-                o.start(ctx.currentTime + i*0.35);
-                o.stop(ctx.currentTime + i*0.35 + 0.32);
-            });
-        } catch (e) {
-            // ignore audio errors
         }
     }
 
