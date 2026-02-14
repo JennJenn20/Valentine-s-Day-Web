@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy Valentine’s Day ❤️</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+    }
+
+    body {
+        height: 100vh;
+        background: linear-gradient(135deg, #ff758c, #ff7eb3);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .card {
+        background: white;
+        width: 350px;
+        padding: 25px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        position: relative;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    h1 {
+        color: #ff4d6d;
+        margin-bottom: 15px;
+    }
+
+    img {
+        width: 100%;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+
+    .buttons {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        position: relative;
+    }
+
+    button {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 30px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .open {
+        background: #ff4d6d;
+        color: white;
+    }
+
+    .open:hover {
+        background: #e63956;
+    }
+
+    .nah {
+        background: #ccc;
+        color: black;
+        position: absolute;
+        right: 0;
+    }
+
+    /* Reveal screen */
+    .reveal {
+        position: absolute;
+        inset: 0;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.6s;
+    }
+
+    .reveal.show {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .reveal h2 {
+        color: #ff4d6d;
+        margin-bottom: 15px;
+        font-size: 26px;
+        min-height: 34px; /* reserve space for typewriter */
+    }
+
+    .emoji {
+        position: absolute;
+        font-size: 24px;
+        animation: fall linear infinite;
+        user-select: none;
+        touch-action: none;
+    }
+
+    @keyframes fall {
+        from { transform: translateY(-10vh); }
+        to { transform: translateY(110vh); }
+    }
+
+    /* heartbeat pulse */
+    @keyframes heartbeat {
+        0% { transform: scale(1); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        25% { transform: scale(1.03); box-shadow: 0 26px 50px rgba(0,0,0,0.22); }
+        50% { transform: scale(1); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        75% { transform: scale(1.03); box-shadow: 0 26px 50px rgba(0,0,0,0.22); }
+        100% { transform: scale(1); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    }
+
+    .card.pulse {
+        animation: heartbeat 1.2s ease-in-out infinite;
+    }
+
+    /* small UI for pop counter and save button inside reveal */
+    .controls {
+        margin-top: 12px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .counter {
+        background: #ffe6ec;
+        color: #ff4d6d;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-weight: bold;
+    }
+
+    .save-btn {
+        background: #ff7eb3;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 20px;
+    }
+
+    /* pop animation */
+    .pop {
+        transform: scale(0.2);
+        opacity: 0;
+        transition: transform 250ms ease, opacity 250ms ease;
+    }
+
+    /* responsive / mobile polish */
+    @media (max-width: 600px) {
+        .card { width: 90vw; padding: 18px; }
+        button { padding: 12px 14px; font-size: 15px; }
+        .emoji { font-size: 20px; }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <div class="main">
+        <h1>Happy Valentine’s Day ❤️</h1>
+        <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7"
+             alt="Valentine Image">
+        <div class="buttons">
+            <button class="open">Open 💌</button>
+            <button class="nah">Nah I'm good 😌</button>
+        </div>
+    </div>
+
+    <div class="reveal">
+        <h2 data-fulltext="Happy Valentine’s Day Baba ❤️">Happy Valentine’s Day Baba ❤️</h2>
+        <img src="Baba.jpeg"
+             alt="Love Image">
+
+        <div class="controls">
+            <div class="counter" id="popCounter">Pops: 0</div>
+            <button class="save-btn" id="saveBtn">Save card</button>
+        </div>
+    </div>
+</div>
+
+<!-- background audio: add tune.mp3 next to this file if you want a custom audio file; JS will try to play it and fall back to generated tones -->
+<audio id="bg-audio" src="https://embed.music.apple.com/za/album/love-of-my-life-an-ode-to-hip-hop-edit-feat-common/1442686542?i=1442687918" preload="auto"></audio>
+<iframe allow="autoplay *; encrypted-media *;" frameborder="0" height="150" style="width:100%;max-width:660px;overflow:hidden;background:transparent;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/za/album/love-of-my-life-an-ode-to-hip-hop-edit-feat-common/1442686542?i=1442687918" preload="auto" allow="autoplay"></iframe>
+
+<script>
+    const nahBtn = document.querySelector('.nah');
+    const openBtn = document.querySelector('.open');
+    const reveal = document.querySelector('.reveal');
+    const card = document.querySelector('.card');
+    const popCounterEl = document.getElementById('popCounter');
+    const saveBtn = document.getElementById('saveBtn');
+    const bgAudio = document.getElementById('bg-audio');
+
+    let popCount = 0;
+
+    // Utility: detect mobile / touch
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    // Moving "Nah I'm good" button (mouse + touch)
+    function moveNah() {
+        const rangeX = Math.min(120, window.innerWidth/2);
+        const rangeY = 80;
+        const x = Math.random() * (rangeX*2) - rangeX;
+        const y = Math.random() * (rangeY*2) - rangeY;
+        nahBtn.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    nahBtn.addEventListener('mouseover', moveNah);
+    nahBtn.addEventListener('focus', moveNah);
+    if (isTouch) nahBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNah(); });
+
+    // Reveal screen
+    openBtn.addEventListener('click', async () => {
+        reveal.classList.add('show');
+        card.classList.add('pulse');
+        startConfetti();
+        playAudioWithFallback();
+        startTypewriter();
+    });
+
+    // Close reveal with Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            reveal.classList.remove('show');
+            card.classList.remove('pulse');
+        }
+        if (e.key === 'Enter') {
+            // Enter also opens when not already open
+            if (!reveal.classList.contains('show')) openBtn.click();
+        }
+    });
+
+    // Simple Confetti / Love Emojis
+    function startConfetti() {
+        const count = (isTouch || window.innerWidth < 600) ? 20 : 40;
+        for (let i = 0; i < count; i++) {
+            const emoji = document.createElement('div');
+            emoji.classList.add('emoji');
+            emoji.innerHTML = ['❤️','💖','💘','💕','💞'][Math.floor(Math.random()*5)];
+
+            emoji.style.left = Math.random() * 100 + 'vw';
+            emoji.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            emoji.style.fontSize = (isTouch ? (16 + Math.random()*18) : (20 + Math.random()*18)) + 'px';
+
+            // make clickable/popable
+            emoji.addEventListener('click', (e) => popEmoji(e.currentTarget));
+            emoji.addEventListener('touchstart', (e) => { e.preventDefault(); popEmoji(e.currentTarget); });
+
+            document.body.appendChild(emoji);
+
+            // remove after animation complete
+            setTimeout(() => emoji.remove(), 5000);
+        }
+    }
+
+    function popEmoji(el) {
+        if (!el || el.classList.contains('pop')) return;
+        el.classList.add('pop');
+        incrementCounter();
+
+        // small particles
+        for (let i = 0; i < 6; i++) {
+            const p = document.createElement('div');
+            p.className = 'emoji';
+            p.innerHTML = ['❤','•','•','❤','•','❤'][Math.floor(Math.random()*6)];
+            p.style.left = (el.getBoundingClientRect().left + el.offsetWidth/2) + 'px';
+            p.style.top = (el.getBoundingClientRect().top + el.offsetHeight/2) + 'px';
+            p.style.fontSize = '10px';
+            p.style.transition = 'transform 600ms cubic-bezier(.2,.8,.2,1), opacity 600ms';
+            document.body.appendChild(p);
+
+            requestAnimationFrame(() => {
+                p.style.transform = `translate(${(Math.random()-0.5)*120}px, ${(Math.random()-1.5)*120}px) scale(0.6)`;
+                p.style.opacity = '0';
+            });
+
+            setTimeout(() => p.remove(), 700);
+        }
+
+        // remove the popped heart after animation
+        setTimeout(() => el.remove(), 300);
+    }
+
+    function incrementCounter() {
+        popCount += 1;
+        popCounterEl.textContent = 'Pops: ' + popCount;
+    }
+
+    // Typewriter effect for reveal heading
+    async function startTypewriter() {
+        const h2 = reveal.querySelector('h2');
+        const full = h2.dataset.fulltext || h2.textContent;
+        h2.textContent = '';
+        for (let i = 0; i < full.length; i++) {
+            h2.textContent += full[i];
+            await new Promise(r => setTimeout(r, 35 + Math.random()*25));
+        }
+    }
+
+    // Audio: try <audio> first, otherwise generate simple melody with WebAudio
+    async function playAudioWithFallback() {
+        try {
+            if (bgAudio && typeof bgAudio.play === 'function') {
+                await bgAudio.play();
+                return;
+            }
+        } catch (err) {
+            // fallthrough to WebAudio
+        }
+
+        // Fallback: simple generated pad melody
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [440, 523.25, 659.25, 698.46, 659.25];
+            notes.forEach((freq, i) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sine';
+                o.frequency.value = freq;
+                g.gain.value = 0.02;
+                o.connect(g);
+                g.connect(ctx.destination);
+                o.start(ctx.currentTime + i*0.35);
+                o.stop(ctx.currentTime + i*0.35 + 0.32);
+            });
+        } catch (e) {
+            // ignore audio errors
+        }
+    }
+
+    // Save card as image using html2canvas loaded dynamically
+    saveBtn.addEventListener('click', async () => {
+        if (!window.html2canvas) {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            document.body.appendChild(s);
+            await new Promise(r => s.onload = r);
+        }
+        try {
+            const node = document.querySelector('.card');
+            const canvas = await html2canvas(node, {backgroundColor: null, scale: 2});
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'valentine-card.png';
+            a.click();
+        } catch (err) {
+            alert('Sorry — could not save image.');
+        }
+    });
+
+    // Accessibility: allow keyboard nav to nah button to trigger move
+    nahBtn.setAttribute('tabindex', '0');
+</script>
+
+</body>
+</html>
+
